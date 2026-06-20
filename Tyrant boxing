@@ -1,0 +1,676 @@
+import React, { useState, useEffect } from "react";
+import { Phone, MapPin, Clock, Check, ChevronRight, Menu, X, Instagram, Star } from "lucide-react";
+
+/* ---------- DATA ---------- */
+
+const CLASSES = [
+  {
+    id: "beginner",
+    name: "Beginner Boxing",
+    tag: "New to the sport",
+    desc: "Stance, guard, the jab-cross-hook vocabulary. No pad work thrown at you until your feet are right.",
+    days: "Mon · Wed · Fri",
+    time: "6:00am & 5:30pm",
+  },
+  {
+    id: "intermediate",
+    name: "Intermediate Boxing",
+    tag: "Building combinations",
+    desc: "Combinations, defensive rolls, and controlled sparring drills. For students past the fundamentals.",
+    days: "Tue · Thu · Sat",
+    time: "6:00am & 6:00pm",
+  },
+  {
+    id: "advanced",
+    name: "Advanced Boxing",
+    tag: "Fight-pace work",
+    desc: "Fight-pace rounds, live pad combinations, and tactical sparring for competitive and serious students.",
+    days: "Mon · Wed · Fri",
+    time: "7:00pm",
+  },
+  {
+    id: "boxfit",
+    name: "Box Fit",
+    tag: "Conditioning, no contact",
+    desc: "Bag rounds, circuits, and boxing conditioning with zero sparring. Built for fitness, not the ring.",
+    days: "Tue · Thu · Sat · Sun",
+    time: "9:00am & 5:00pm",
+  },
+];
+
+const PRICING = [
+  {
+    id: "single",
+    name: "Single Class",
+    price: 15,
+    unit: "/class",
+    desc: "Drop in and test the waters.",
+    features: ["One class, any level", "No commitment", "Pay as you train"],
+    featured: false,
+  },
+  {
+    id: "three",
+    name: "3 Classes",
+    price: 35,
+    unit: "/week",
+    desc: "Steady training without the daily grind.",
+    features: ["3 classes per week", "Mix any class type", "Carries week to week"],
+    featured: false,
+  },
+  {
+    id: "unlimited",
+    name: "Unlimited",
+    price: 50,
+    unit: "/week",
+    desc: "Train as often as the week allows.",
+    features: ["Unlimited weekly classes", "Every class type included", "Best value per session"],
+    featured: true,
+  },
+];
+
+const TESTIMONIALS = [
+  { quote: "Walked in unfit and overwhelmed. Six months later I'm sparring and actually sleeping better than I have in years.", name: "Josh M.", tag: "Beginner → Intermediate" },
+  { quote: "Best coaching I've had outside of a national squad. He sees what's wrong in your hands before you even feel it.", name: "Aaliyah R.", tag: "Advanced class" },
+  { quote: "Box Fit wrecked me in the best way. No egos in the room, just work.", name: "Trent K.", tag: "Box Fit" },
+];
+
+/* ---------- ILLUSTRATED SCENES (CSS-painted, swap for <img> with real photos) ---------- */
+
+function Scene({ variant, className }) {
+  if (variant === "bag") {
+    return (
+      <div className={className} aria-hidden="true" style={sceneBase}>
+        <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 50% 15%, #2a2a2a 0%, #0E0E0E 65%)" }} />
+        <div style={bagChain} />
+        <div style={bagBody} />
+        <div style={bagBand1} />
+        <div style={bagBand2} />
+        <div style={floorGlow} />
+      </div>
+    );
+  }
+  if (variant === "ropes") {
+    return (
+      <div className={className} aria-hidden="true" style={sceneBase}>
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(160deg, #161616 0%, #0E0E0E 70%)" }} />
+        {[18, 42, 66].map((top, i) => (
+          <div key={i} style={{ ...ropeLine, top: `${top}%` }} />
+        ))}
+        <div style={cornerPost} />
+      </div>
+    );
+  }
+  if (variant === "wraps") {
+    return (
+      <div className={className} aria-hidden="true" style={sceneBase}>
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(140deg, #1a1a1a 0%, #0E0E0E 75%)" }} />
+        <div style={wrapDiagonal1} />
+        <div style={wrapDiagonal2} />
+        <div style={floorGlowRed} />
+      </div>
+    );
+  }
+  return <div className={className} style={sceneBase} aria-hidden="true" />;
+}
+
+const sceneBase = { position: "relative", overflow: "hidden", background: "#0E0E0E" };
+const bagChain = { position: "absolute", top: 0, left: "50%", width: 2, height: "22%", background: "#3a3a3a", transform: "translateX(-50%)" };
+const bagBody = { position: "absolute", top: "20%", left: "50%", width: "26%", height: "62%", background: "linear-gradient(100deg, #2c2c2c, #161616 60%)", borderRadius: "18% 18% 14% 14%", transform: "translateX(-50%)", boxShadow: "inset -12px 0 30px rgba(0,0,0,0.6)" };
+const bagBand1 = { position: "absolute", top: "38%", left: "50%", width: "26%", height: "5%", background: "#B8121F", transform: "translateX(-50%)" };
+const bagBand2 = { position: "absolute", top: "58%", left: "50%", width: "26%", height: "5%", background: "#D4A24C", transform: "translateX(-50%)" };
+const floorGlow = { position: "absolute", bottom: 0, left: 0, right: 0, height: "30%", background: "linear-gradient(0deg, rgba(184,18,31,0.18), transparent)" };
+const floorGlowRed = { position: "absolute", bottom: 0, left: 0, right: 0, height: "35%", background: "linear-gradient(0deg, rgba(184,18,31,0.22), transparent)" };
+const ropeLine = { position: "absolute", left: 0, right: 0, height: "3px", background: "repeating-linear-gradient(90deg, #B8121F 0px, #B8121F 40px, #F5F1EA 40px, #F5F1EA 80px)" };
+const cornerPost = { position: "absolute", top: "10%", left: "8%", width: "3%", height: "80%", background: "linear-gradient(180deg,#3a3a3a,#1a1a1a)", borderRadius: 4 };
+const wrapDiagonal1 = { position: "absolute", top: "-10%", left: "20%", width: "18%", height: "140%", background: "repeating-linear-gradient(20deg, #D4A24C 0px, #D4A24C 14px, transparent 14px, transparent 28px)", opacity: 0.85, transform: "rotate(8deg)" };
+const wrapDiagonal2 = { position: "absolute", top: "-10%", left: "55%", width: "14%", height: "140%", background: "repeating-linear-gradient(20deg, #8C8378 0px, #8C8378 10px, transparent 10px, transparent 24px)", opacity: 0.5, transform: "rotate(8deg)" };
+
+/* ---------- HELPERS ---------- */
+
+function classNames(...xs) {
+  return xs.filter(Boolean).join(" ");
+}
+
+/* ---------- NAV ---------- */
+
+function Nav({ page, setPage }) {
+  const [open, setOpen] = useState(false);
+  const go = (p) => {
+    setPage(p);
+    setOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  return (
+    <header className="tb-nav">
+      <div className="tb-nav-inner">
+        <button className="tb-logo" onClick={() => go("home")}>
+          TYRANT<span>BOXING</span>
+        </button>
+        <nav className={classNames("tb-links", open && "tb-links--open")}>
+          <button onClick={() => go("home")} className={page === "home" ? "tb-link--active" : ""}>Home</button>
+          <button onClick={() => go("classes")} className={page === "classes" ? "tb-link--active" : ""}>Classes</button>
+          <button onClick={() => go("training")} className={page === "training" ? "tb-link--active" : ""}>1-on-1 Training</button>
+          <button onClick={() => go("pricing")} className={page === "pricing" ? "tb-link--active" : ""}>Pricing</button>
+          <a href="tel:0412550905" className="tb-nav-phone">
+            <Phone size={15} /> 0412 550 905
+          </a>
+        </nav>
+        <button className="tb-nav-toggle" onClick={() => setOpen((o) => !o)} aria-label="Toggle menu">
+          {open ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </div>
+    </header>
+  );
+}
+
+/* ---------- ROPE DIVIDER (signature element) ---------- */
+
+function RopeDivider() {
+  return (
+    <div className="tb-rope-divider" aria-hidden="true">
+      <div className="tb-rope-stripe" />
+    </div>
+  );
+}
+
+/* ---------- HOME ---------- */
+
+function Home({ setPage }) {
+  const go = (p) => {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  return (
+    <>
+      <section className="tb-hero">
+        <Scene variant="bag" className="tb-hero-scene" />
+        <div className="tb-hero-overlay" />
+        <div className="tb-hero-content">
+          <span className="tb-eyebrow">Coomera, Queensland</span>
+          <h1 className="tb-hero-title">
+            TRAIN LIKE<br />IT'S YOUR<br />LAST ROUND
+          </h1>
+          <p className="tb-hero-sub">
+            A pro-coached boxing gym for beginners through to competitive fighters. Real coaching,
+            real conditioning, no shortcuts.
+          </p>
+          <div className="tb-hero-actions">
+            <button className="tb-btn tb-btn--primary tb-btn--lg" onClick={() => go("pricing")}>
+              See pricing
+            </button>
+            <a href="tel:0412550905" className="tb-btn tb-btn--outline tb-btn--lg">
+              <Phone size={16} /> 0412 550 905
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <RopeDivider />
+
+      <section className="tb-coach">
+        <div className="tb-coach-inner">
+          <div className="tb-coach-record">
+            <span className="tb-record-label">Pro record</span>
+            <span className="tb-record-number">35–5</span>
+          </div>
+          <div className="tb-coach-text">
+            <span className="tb-eyebrow">Your coach</span>
+            <h2>Twelve years in the sport. Every one of them still in your corner.</h2>
+            <p>
+              Thirty-five wins, five losses, and over a decade spent learning exactly what separates a
+              fighter who lasts from one who burns out. That experience doesn't sit on a wall — it's in
+              every round you'll train at Tyrant Boxing. If you're after a coach who's actually been hit,
+              actually lost, and actually came back from it, you're in the right gym.
+            </p>
+            <button className="tb-btn tb-btn--primary" onClick={() => go("training")}>
+              Book 1-on-1 training <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="tb-section">
+        <div className="tb-section-head">
+          <span className="tb-eyebrow">Find your level</span>
+          <h2>Four classes. Every level covered.</h2>
+        </div>
+        <div className="tb-class-grid">
+          {CLASSES.map((c) => (
+            <div key={c.id} className="tb-class-card">
+              <span className="tb-class-tag">{c.tag}</span>
+              <h3>{c.name}</h3>
+              <p>{c.desc}</p>
+              <div className="tb-class-schedule">
+                <Clock size={14} /> {c.days} · {c.time}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="tb-section-cta">
+          <button className="tb-btn tb-btn--outline" onClick={() => go("classes")}>
+            View full class schedule
+          </button>
+        </div>
+      </section>
+
+      <section className="tb-testimonials">
+        <div className="tb-section-head tb-section-head--light">
+          <span className="tb-eyebrow tb-eyebrow--gold">From the gym floor</span>
+          <h2>What the squad says</h2>
+        </div>
+        <div className="tb-testimonial-grid">
+          {TESTIMONIALS.map((t) => (
+            <figure key={t.name} className="tb-testimonial-card">
+              <div className="tb-stars">
+                {Array.from({ length: 5 }).map((_, i) => <Star key={i} size={13} fill="currentColor" />)}
+              </div>
+              <blockquote>"{t.quote}"</blockquote>
+              <figcaption>{t.name} <span>· {t.tag}</span></figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      <CTASection />
+    </>
+  );
+}
+
+/* ---------- CLASSES PAGE ---------- */
+
+function ClassesPage({ setPage }) {
+  return (
+    <>
+      <PageHero
+        eyebrow="The schedule"
+        title="CLASSES FOR EVERY STAGE"
+        sub="From your first jab to fight-pace sparring. Pick the level that matches where you're at, or move between them as you grow."
+        scene="ropes"
+      />
+      <section className="tb-section">
+        <div className="tb-class-grid tb-class-grid--full">
+          {CLASSES.map((c) => (
+            <div key={c.id} className="tb-class-card tb-class-card--full">
+              <span className="tb-class-tag">{c.tag}</span>
+              <h3>{c.name}</h3>
+              <p>{c.desc}</p>
+              <div className="tb-class-schedule">
+                <Clock size={14} /> {c.days} · {c.time}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="tb-note-box">
+          <p>
+            All classes are included in the 3-class and Unlimited plans, mixed and matched however you like.
+            Single classes are pay-as-you-go — just turn up.
+          </p>
+          <button className="tb-btn tb-btn--primary" onClick={() => setPage("pricing")}>
+            See pricing <ChevronRight size={16} />
+          </button>
+        </div>
+      </section>
+      <CTASection />
+    </>
+  );
+}
+
+/* ---------- 1-ON-1 TRAINING PAGE ---------- */
+
+function TrainingPage() {
+  return (
+    <>
+      <PageHero
+        eyebrow="Private coaching"
+        title="ONE-ON-ONE TRAINING"
+        sub="An hour of direct coaching, built entirely around what you need to fix, build, or break through."
+        scene="wraps"
+      />
+      <section className="tb-section tb-training-section">
+        <div className="tb-training-grid">
+          <div className="tb-training-info">
+            <span className="tb-eyebrow">Why train privately</span>
+            <h2>Full attention, for sixty minutes.</h2>
+            <p>
+              Group classes build your base. One-on-one sessions are where the details get fixed — your
+              guard drops on the third round, your footwork stalls under pressure, your power punch
+              telegraphs before it lands. Twelve years and a 35–5 professional record means I've felt
+              every one of those mistakes myself, and I know exactly how to coach them out of you.
+            </p>
+            <ul className="tb-training-list">
+              <li><Check size={16} /> Technique breakdown and correction</li>
+              <li><Check size={16} /> Pad work built around your style</li>
+              <li><Check size={16} /> Fight strategy and fitness planning</li>
+              <li><Check size={16} /> Open to all levels, beginner to competitive</li>
+            </ul>
+          </div>
+          <div className="tb-training-card">
+            <span className="tb-record-label">Private session</span>
+            <div className="tb-training-price">
+              <span className="tb-training-price-num">$100</span>
+              <span className="tb-training-price-unit">/ hour</span>
+            </div>
+            <p className="tb-training-card-desc">One hour, one coach, one focus: you.</p>
+            <a href="tel:0412550905" className="tb-btn tb-btn--primary tb-btn--block">
+              <Phone size={16} /> Call to book — 0412 550 905
+            </a>
+            <p className="tb-training-note">Sessions run at the Coomera gym, by appointment.</p>
+          </div>
+        </div>
+      </section>
+      <CTASection />
+    </>
+  );
+}
+
+/* ---------- PRICING PAGE ---------- */
+
+function PricingPage() {
+  return (
+    <>
+      <PageHero
+        eyebrow="Membership"
+        title="PRICING THAT TRAINS WITH YOU"
+        sub="Drop in for one class or train every day of the week. No lock-in contracts."
+        scene="bag"
+      />
+      <section className="tb-section">
+        <div className="tb-pricing-grid">
+          {PRICING.map((p) => (
+            <div key={p.id} className={classNames("tb-price-card", p.featured && "tb-price-card--featured")}>
+              {p.featured && <span className="tb-price-badge">Most popular</span>}
+              <h3>{p.name}</h3>
+              <p className="tb-price-desc">{p.desc}</p>
+              <div className="tb-price-amount">
+                <span className="tb-price-dollar">$</span>
+                <span className="tb-price-num">{p.price}</span>
+                <span className="tb-price-unit">{p.unit}</span>
+              </div>
+              <ul className="tb-price-features">
+                {p.features.map((f) => (
+                  <li key={f}><Check size={15} /> {f}</li>
+                ))}
+              </ul>
+              <a href="tel:0412550905" className={classNames("tb-btn tb-btn--block", p.featured ? "tb-btn--primary" : "tb-btn--outline")}>
+                Call to join
+              </a>
+            </div>
+          ))}
+        </div>
+      </section>
+      <CTASection />
+    </>
+  );
+}
+
+/* ---------- SHARED PIECES ---------- */
+
+function PageHero({ eyebrow, title, sub, scene }) {
+  return (
+    <section className="tb-pagehero">
+      <Scene variant={scene} className="tb-pagehero-scene" />
+      <div className="tb-pagehero-overlay" />
+      <div className="tb-pagehero-content">
+        <span className="tb-eyebrow">{eyebrow}</span>
+        <h1>{title}</h1>
+        <p>{sub}</p>
+      </div>
+    </section>
+  );
+}
+
+function CTASection() {
+  return (
+    <section className="tb-cta">
+      <div className="tb-cta-inner">
+        <h2>Coomera's corner is open.</h2>
+        <p>Come down, watch a class, or call to lock in your first session.</p>
+        <div className="tb-cta-actions">
+          <a href="tel:0412550905" className="tb-btn tb-btn--primary tb-btn--lg">
+            <Phone size={16} /> 0412 550 905
+          </a>
+          <div className="tb-cta-location">
+            <MapPin size={15} /> Coomera, Queensland
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="tb-footer">
+      <div className="tb-footer-inner">
+        <div className="tb-logo tb-logo--footer">
+          TYRANT<span>BOXING</span>
+        </div>
+        <div className="tb-footer-details">
+          <span><MapPin size={14} /> Coomera, Queensland, Australia</span>
+          <a href="tel:0412550905"><Phone size={14} /> 0412 550 905</a>
+          <span><Instagram size={14} /> @tyrantboxing</span>
+        </div>
+        <p className="tb-footer-copy">© {new Date().getFullYear()} Tyrant Boxing. All rounds reserved.</p>
+      </div>
+    </footer>
+  );
+}
+
+/* ---------- ROOT ---------- */
+
+export default function TyrantBoxingSite() {
+  const [page, setPage] = useState("home");
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [page]);
+
+  return (
+    <div className="tb-root">
+      <style>{CSS}</style>
+      <Nav page={page} setPage={setPage} />
+      {page === "home" && <Home setPage={setPage} />}
+      {page === "classes" && <ClassesPage setPage={setPage} />}
+      {page === "training" && <TrainingPage />}
+      {page === "pricing" && <PricingPage />}
+      <Footer />
+    </div>
+  );
+}
+
+/* ---------- STYLES ---------- */
+
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');
+
+.tb-root {
+  --ink: #0E0E0E;
+  --chalk: #F5F1EA;
+  --rope: #B8121F;
+  --grey: #8C8378;
+  --brass: #D4A24C;
+  --panel: #181818;
+  --line: rgba(245,241,234,0.12);
+  font-family: 'Inter', sans-serif;
+  background: var(--ink);
+  color: var(--chalk);
+  -webkit-font-smoothing: antialiased;
+}
+.tb-root * { box-sizing: border-box; margin: 0; padding: 0; }
+.tb-root button { font-family: inherit; cursor: pointer; background: none; border: none; color: inherit; }
+.tb-root a { text-decoration: none; color: inherit; }
+.tb-root ul { list-style: none; }
+.tb-root :focus-visible { outline: 2px solid var(--rope); outline-offset: 2px; }
+
+.tb-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rope);
+  display: block;
+  margin-bottom: 0.9rem;
+}
+.tb-eyebrow--gold { color: var(--brass); }
+
+/* Buttons */
+.tb-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  font-weight: 700; font-size: 0.92rem;
+  padding: 0.8rem 1.5rem;
+  border-radius: 2px;
+  border: 1.5px solid transparent;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  text-transform: uppercase; letter-spacing: 0.03em;
+}
+.tb-btn:active { transform: scale(0.97); }
+.tb-btn--primary { background: var(--rope); color: var(--chalk); }
+.tb-btn--primary:hover { background: #93101a; }
+.tb-btn--outline { border-color: var(--chalk); color: var(--chalk); }
+.tb-btn--outline:hover { background: var(--chalk); color: var(--ink); }
+.tb-btn--lg { padding: 1.05rem 1.9rem; font-size: 0.98rem; }
+.tb-btn--block { width: 100%; }
+
+/* NAV */
+.tb-nav { position: sticky; top: 0; z-index: 50; background: rgba(14,14,14,0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.tb-nav-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 1.5rem; }
+.tb-logo { font-family: 'Anton', sans-serif; font-size: 1.3rem; letter-spacing: 0.02em; }
+.tb-logo span { color: var(--rope); }
+.tb-links { display: flex; align-items: center; gap: 2rem; }
+.tb-links button { font-size: 0.88rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; padding: 0.3rem 0; border-bottom: 2px solid transparent; }
+.tb-links button:hover { color: var(--rope); }
+.tb-link--active { border-bottom: 2px solid var(--rope) !important; color: var(--rope); }
+.tb-nav-phone { display: flex; align-items: center; gap: 0.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; background: var(--panel); padding: 0.5rem 0.9rem; border-radius: 2px; }
+.tb-nav-phone:hover { color: var(--rope); }
+.tb-nav-toggle { display: none; }
+
+/* ROPE DIVIDER (signature) */
+.tb-rope-divider { height: 14px; overflow: hidden; }
+.tb-rope-stripe { height: 100%; background: repeating-linear-gradient(-45deg, var(--rope) 0px, var(--rope) 26px, var(--chalk) 26px, var(--chalk) 52px); }
+
+/* HERO */
+.tb-hero { position: relative; min-height: 92vh; display: flex; align-items: center; isolation: isolate; }
+.tb-hero-scene { position: absolute; inset: 0; z-index: 0; }
+.tb-hero-overlay { position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, rgba(14,14,14,0.96) 0%, rgba(14,14,14,0.75) 45%, rgba(14,14,14,0.5) 100%); }
+.tb-hero-content { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 5rem 1.5rem; width: 100%; }
+.tb-hero-title { font-family: 'Anton', sans-serif; font-size: clamp(3rem, 8vw, 6rem); line-height: 0.98; letter-spacing: 0.01em; max-width: 14ch; }
+.tb-hero-sub { font-size: 1.1rem; line-height: 1.6; color: rgba(245,241,234,0.78); max-width: 42ch; margin: 1.6rem 0 2.3rem; }
+.tb-hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+/* COACH */
+.tb-coach { padding: 5.5rem 1.5rem; background: var(--panel); }
+.tb-coach-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 3.5rem; align-items: center; }
+.tb-coach-record { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid var(--brass); padding: 2.5rem 1.5rem; border-radius: 4px; }
+.tb-record-label { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brass); margin-bottom: 0.6rem; }
+.tb-record-number { font-family: 'Anton', sans-serif; font-size: 4.2rem; color: var(--chalk); line-height: 1; }
+.tb-coach-text h2 { font-family: 'Anton', sans-serif; font-size: clamp(1.7rem, 3vw, 2.5rem); line-height: 1.12; text-transform: uppercase; margin-bottom: 1.2rem; }
+.tb-coach-text p { color: rgba(245,241,234,0.8); line-height: 1.7; font-size: 1rem; margin-bottom: 1.8rem; max-width: 56ch; }
+
+/* SECTIONS */
+.tb-section { max-width: 1200px; margin: 0 auto; padding: 5.5rem 1.5rem; }
+.tb-section-head { margin-bottom: 2.8rem; max-width: 56ch; }
+.tb-section-head h2 { font-family: 'Anton', sans-serif; font-size: clamp(1.9rem, 3.6vw, 2.7rem); text-transform: uppercase; line-height: 1.08; }
+.tb-section-cta { display: flex; justify-content: center; margin-top: 2.5rem; }
+
+/* CLASS GRID */
+.tb-class-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4rem; }
+.tb-class-grid--full { grid-template-columns: repeat(2, 1fr); }
+.tb-class-card { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1.7rem 1.5rem; border-left: 3px solid var(--rope); }
+.tb-class-card--full { padding: 2.2rem; }
+.tb-class-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brass); }
+.tb-class-card h3 { font-family: 'Anton', sans-serif; font-size: 1.25rem; text-transform: uppercase; margin: 0.6rem 0 0.7rem; }
+.tb-class-card p { color: rgba(245,241,234,0.72); font-size: 0.92rem; line-height: 1.55; margin-bottom: 1.1rem; }
+.tb-class-schedule { display: flex; align-items: center; gap: 0.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--grey); padding-top: 0.9rem; border-top: 1px solid var(--line); }
+
+.tb-note-box { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1.7rem 2rem; margin-top: 2.5rem; flex-wrap: wrap; }
+.tb-note-box p { color: rgba(245,241,234,0.78); font-size: 0.95rem; line-height: 1.6; max-width: 56ch; }
+
+/* TESTIMONIALS */
+.tb-testimonials { background: var(--panel); padding: 5.5rem 1.5rem; }
+.tb-section-head--light { max-width: 1200px; margin: 0 auto 2.8rem; text-align: center; }
+.tb-testimonial-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
+.tb-testimonial-card { background: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 1.8rem; }
+.tb-stars { display: flex; gap: 2px; color: var(--brass); margin-bottom: 1rem; }
+.tb-testimonial-card blockquote { font-size: 0.98rem; line-height: 1.55; color: rgba(245,241,234,0.9); margin-bottom: 1.1rem; }
+.tb-testimonial-card figcaption { font-size: 0.85rem; color: var(--grey); }
+.tb-testimonial-card figcaption span { color: var(--grey); }
+
+/* PAGE HERO (sub-pages) */
+.tb-pagehero { position: relative; min-height: 46vh; display: flex; align-items: center; isolation: isolate; }
+.tb-pagehero-scene { position: absolute; inset: 0; z-index: 0; }
+.tb-pagehero-overlay { position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, rgba(14,14,14,0.95) 0%, rgba(14,14,14,0.7) 60%, rgba(14,14,14,0.4) 100%); }
+.tb-pagehero-content { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 4rem 1.5rem; }
+.tb-pagehero-content h1 { font-family: 'Anton', sans-serif; font-size: clamp(2.4rem, 5.5vw, 4rem); text-transform: uppercase; line-height: 1.04; max-width: 18ch; }
+.tb-pagehero-content p { color: rgba(245,241,234,0.78); font-size: 1.05rem; line-height: 1.6; max-width: 44ch; margin-top: 1.3rem; }
+
+/* TRAINING PAGE */
+.tb-training-section { padding-top: 4rem; }
+.tb-training-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; align-items: start; }
+.tb-training-info h2 { font-family: 'Anton', sans-serif; font-size: clamp(1.8rem, 3vw, 2.4rem); text-transform: uppercase; line-height: 1.1; margin-bottom: 1.2rem; }
+.tb-training-info p { color: rgba(245,241,234,0.8); line-height: 1.7; margin-bottom: 1.6rem; max-width: 56ch; }
+.tb-training-list { display: flex; flex-direction: column; gap: 0.8rem; }
+.tb-training-list li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.95rem; color: rgba(245,241,234,0.88); }
+.tb-training-list li svg { color: var(--rope); flex-shrink: 0; }
+.tb-training-card { background: var(--panel); border: 2px solid var(--brass); border-radius: 4px; padding: 2.2rem; text-align: center; position: sticky; top: 6rem; }
+.tb-training-price { display: flex; align-items: baseline; justify-content: center; margin: 1rem 0 0.5rem; }
+.tb-training-price-num { font-family: 'Anton', sans-serif; font-size: 3.6rem; line-height: 1; }
+.tb-training-price-unit { font-size: 1rem; color: var(--grey); margin-left: 0.3rem; }
+.tb-training-card-desc { color: rgba(245,241,234,0.75); font-size: 0.92rem; margin-bottom: 1.6rem; }
+.tb-training-note { font-size: 0.82rem; color: var(--grey); margin-top: 0.9rem; }
+
+/* PRICING PAGE */
+.tb-pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8rem; }
+.tb-price-card { background: var(--panel); border: 1.5px solid var(--line); border-radius: 4px; padding: 2.2rem; position: relative; display: flex; flex-direction: column; }
+.tb-price-card--featured { border-color: var(--rope); background: linear-gradient(165deg, var(--panel), #201414); }
+.tb-price-badge { position: absolute; top: -13px; left: 2rem; background: var(--rope); color: var(--chalk); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.35rem 0.8rem; border-radius: 2px; }
+.tb-price-card h3 { font-family: 'Anton', sans-serif; font-size: 1.4rem; text-transform: uppercase; margin-bottom: 0.5rem; }
+.tb-price-desc { color: var(--grey); font-size: 0.9rem; margin-bottom: 1.4rem; }
+.tb-price-amount { display: flex; align-items: baseline; margin-bottom: 1.6rem; }
+.tb-price-dollar { font-family: 'Anton', sans-serif; font-size: 1.6rem; color: var(--brass); }
+.tb-price-num { font-family: 'Anton', sans-serif; font-size: 3.2rem; line-height: 1; }
+.tb-price-unit { color: var(--grey); font-size: 0.95rem; margin-left: 0.3rem; }
+.tb-price-features { display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 2rem; flex: 1; }
+.tb-price-features li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: rgba(245,241,234,0.85); }
+.tb-price-features li svg { color: var(--rope); flex-shrink: 0; }
+
+/* CTA */
+.tb-cta { background: var(--panel); padding: 5rem 1.5rem; border-top: 1px solid var(--line); }
+.tb-cta-inner { max-width: 700px; margin: 0 auto; text-align: center; }
+.tb-cta h2 { font-family: 'Anton', sans-serif; font-size: clamp(1.8rem, 3.4vw, 2.5rem); text-transform: uppercase; }
+.tb-cta p { color: rgba(245,241,234,0.75); margin: 0.8rem 0 2rem; }
+.tb-cta-actions { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.tb-cta-location { display: flex; align-items: center; gap: 0.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--grey); }
+
+/* FOOTER */
+.tb-footer { background: var(--ink); border-top: 1px solid var(--line); padding: 3rem 1.5rem 2rem; }
+.tb-footer-inner { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.2rem; }
+.tb-logo--footer { font-size: 1.5rem; }
+.tb-footer-details { display: flex; gap: 1.8rem; flex-wrap: wrap; justify-content: center; font-size: 0.88rem; color: rgba(245,241,234,0.75); }
+.tb-footer-details span, .tb-footer-details a { display: flex; align-items: center; gap: 0.4rem; }
+.tb-footer-details a:hover { color: var(--rope); }
+.tb-footer-copy { font-size: 0.78rem; color: var(--grey); margin-top: 0.5rem; }
+
+/* RESPONSIVE */
+@media (max-width: 960px) {
+  .tb-coach-inner { grid-template-columns: 1fr; gap: 2rem; }
+  .tb-coach-record { max-width: 280px; margin: 0 auto; }
+  .tb-class-grid { grid-template-columns: repeat(2, 1fr); }
+  .tb-testimonial-grid { grid-template-columns: 1fr; }
+  .tb-pricing-grid { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; }
+  .tb-training-grid { grid-template-columns: 1fr; }
+  .tb-training-card { position: static; }
+}
+@media (max-width: 640px) {
+  .tb-links { position: fixed; top: 64px; left: 0; right: 0; bottom: 0; background: var(--ink); flex-direction: column; align-items: flex-start; padding: 2rem 1.5rem; gap: 1.6rem; display: none; }
+  .tb-links--open { display: flex; }
+  .tb-links button, .tb-nav-phone { font-size: 1.05rem; }
+  .tb-nav-toggle { display: block; }
+  .tb-class-grid, .tb-class-grid--full { grid-template-columns: 1fr; }
+  .tb-hero-title { font-size: clamp(2.4rem, 11vw, 3.4rem); }
+  .tb-hero-actions { flex-direction: column; align-items: stretch; }
+  .tb-note-box { flex-direction: column; align-items: stretch; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-root * { transition: none !important; }
+}
+`;
